@@ -15,7 +15,7 @@ document.getElementById('wssr').innerHTML='<h3>Workshop dates</h3>'+listHtml;doc
 const cv=document.getElementById('wsc');
 let R;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setClearColor(0,0);}catch(e){wsEl.classList.add('wsnogl');throw e;}
 const TQ=new URLSearchParams(location.search),TN=(k,d)=>{const v=parseFloat(TQ.get(k));return isFinite(v)?v:d;};
-const TUNE={sw:TN('sw',1),dp:TN('dp',1),gu:TN('gu',1),br:TN('br',1),lim:TN('lim',11.5),tg:TN('tg',.74),ps:TN('ps',1.12)};
+const TUNE={sw:TN('sw',.9),dp:TN('dp',1.45),gu:TN('gu',1),br:TN('br',1.05),lim:TN('lim',12),tg:TN('tg',.74),ps:TN('ps',1.12)};
 const phone=matchMedia('(max-width: 720px)').matches,still=matchMedia('(prefers-reduced-motion: reduce)').matches;const ANI=Math.min(4,R.capabilities.getMaxAnisotropy());
 R.setPixelRatio(Math.min(devicePixelRatio,phone?1.1:2));R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
 R.shadowMap.enabled=true;if(phone)R.shadowMap.autoUpdate=false;R.shadowMap.type=phone?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
@@ -139,6 +139,13 @@ const SAFE=[0,1,3,5,6,8]; // new classes reuse hangs that suit any flyer
 const specIx=w=>{const k=KEYS.indexOf(w.img||('lp'+(w.lp||0)));return k>=0?k:SAFE[w.i%SAFE.length];};
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const D2R=Math.PI/180;
+const PAPER=(()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+for(let i=0;i<N*N;i++){const v=200+r()*40;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255;}x.putImageData(im,0,0);
+x.globalAlpha=.18;for(let i=0;i<900;i++){x.strokeStyle=r()<.5?'#fff':'#9a9a9a';x.lineWidth=.6;const a=r()*6.28,l=3+r()*9,px=r()*N,py=r()*N;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke();}
+const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,4);return t;})();
+const PENV=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#fff6e6');g.addColorStop(.45,'#bfae95');g.addColorStop(.55,'#4a3a2c');g.addColorStop(1,'#1c140e');x.fillStyle=g;x.fillRect(0,0,256,128);
+const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const EDGE=new THREE.MeshStandardMaterial({color:'#f6f1e6',roughness:.95});
 rowsL.forEach((row,ri)=>{
 const rowTop=BH/2-.07-rowY[ri]+(rowHs[ri]<rowH?HEAD+.05:0);
 row.segs.forEach(seg=>{
@@ -159,14 +166,14 @@ if(sp.hang==='clip')hy=-.035;
 if(sp.hang==='vtape')hy=0;
 const piv=new THREE.Group();piv.position.set(cx+hx,top-hy,.003);board.add(piv);
 const sheet=new THREE.Group();sheet.position.set(-hx,-(fh/2-hy),0);piv.add(sheet);
-const artMat=new THREE.MeshStandardMaterial({color:'#e8e0cc',roughness:.8});
+const artMat=new THREE.MeshPhysicalMaterial({color:'#ffffff',roughness:.86,roughnessMap:PAPER,bumpMap:PAPER,bumpScale:.35,sheen:.35,sheenRoughness:.55,sheenColor:new THREE.Color('#fff8ec'),envMap:PENV,envMapIntensity:.25});
 if(w.img)loader.load(BASE+w.img,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;artMat.map=t;artMat.needsUpdate=true;kick();},undefined,()=>{artMat.map=posterTex(Object.assign({},w,{lp:w.lp||0}),aspect);artMat.needsUpdate=true;kick();});
 else artMat.map=posterTex(w,aspect);
 const geo=new THREE.BoxGeometry(fw,fh,.002,phone?6:10,phone?8:12,1);const pa=geo.attributes.position;
 for(let q=0;q<pa.count;q++){const x=pa.getX(q),y=pa.getY(q),u=x/(fw/2),v=-y/(fh/2);
 pa.setZ(q,pa.getZ(q)+u*u*.004+Math.max(0,v)*Math.max(0,v)*(u<0?.003:.009)+(sp.curlTR?Math.pow(Math.max(0,u)*Math.max(0,-v),2.2)*sp.curlTR:0));}
 const basePos=Float32Array.from(pa.array);geo.computeVertexNormals();
-const edge=new THREE.MeshStandardMaterial({color:'#efe8d8',roughness:.9});
+const edge=EDGE;
 const card=new THREE.Mesh(geo,[edge,edge,edge,edge,artMat,edge]);card.castShadow=true;sheet.add(card);
 const tz=fh/2;
 if(sp.hang==='pin')pin(sheet,hx,tz-.012,sp.pin,[.05,-.08]);
@@ -343,7 +350,7 @@ SCR.addEventListener('scroll',kick,{passive:true});document.addEventListener('vi
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;wsEl.classList.add('wsnogl');});
 kick();
 (()=>{const Q=new URLSearchParams(location.search);if(Q.get('tune')!=='1')return;const el=document.createElement('div');el.id='wstune';el.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;background:rgba(20,14,10,.92);color:#f2ead2;font:12px/1.3 system-ui,sans-serif;padding:10px 12px;border-radius:8px;width:250px;box-shadow:0 6px 20px rgba(0,0,0,.5)';document.body.appendChild(el);
-const K=[['sw','Swing strength',0,3,.05,1,0],['dp','Damping (settle speed)',.2,3,.05,1,0],['gu','Gust frequency',0,4,.1,1,0],['br','Scroll breeze',0,3,.05,1,0],['lim','Max swing (deg)',2,30,.5,11.5,0],['tg','Tag size',.5,1.1,.02,.74,1],['ps','Poster size',.9,1.3,.02,1.12,1]];
+const K=[['sw','Swing strength',0,3,.05,.9,0],['dp','Damping (settle speed)',.2,3,.05,1.45,0],['gu','Gust frequency',0,4,.1,1,0],['br','Scroll breeze',0,3,.05,1.05,0],['lim','Max swing (deg)',2,30,.5,12,0],['tg','Tag size',.5,1.1,.02,.74,1],['ps','Poster size',.9,1.3,.02,1.12,1]];
 el.innerHTML='<b style="font-size:13px">Pinboard tuning</b><div style="opacity:.7;margin:2px 0 6px">Swing sliders apply on release (reload); size sliders too.</div>'+K.map(([k,l,a,b,st,d])=>'<label style="display:block;margin:5px 0">'+l+' <span id="v_'+k+'">'+(Q.get(k)??d)+'</span><input type="range" min="'+a+'" max="'+b+'" step="'+st+'" value="'+(Q.get(k)??d)+'" data-k="'+k+'" style="width:100%"></label>').join('')+'<button id="tcopy" style="margin-top:6px;width:100%;padding:6px;background:#5e2b63;color:#fff;border:0;border-radius:4px;cursor:pointer">Copy settings</button><button id="treset" style="margin-top:4px;width:100%;padding:4px;background:none;color:#f2ead2;border:1px solid #f2ead2;border-radius:4px;cursor:pointer">Reset</button>';
 el.querySelectorAll('input').forEach(i=>{i.oninput=()=>{document.getElementById('v_'+i.dataset.k).textContent=i.value;};i.onchange=()=>{Q.set(i.dataset.k,i.value);sessionStorage.wsTuneY=document.getElementById('app')?.scrollTop||scrollY;location.search=Q.toString();};});
 const y=+sessionStorage.wsTuneY;if(y){addEventListener('load',()=>{const a=document.getElementById('app');setTimeout(()=>{a&&a.scrollHeight>a.clientHeight?a.scrollTop=y:scrollTo(0,y);},400);});}
