@@ -116,7 +116,25 @@ const tackBrass=new THREE.MeshStandardMaterial({color:'#b8913f',metalness:1,roug
 function tack(parent,x,y,col){const g=new THREE.Group();g.position.set(x,y,.002); // r24: lathe thumbtack, brass rim + glossy cap
 const rim=new THREE.Mesh(new THREE.CylinderGeometry(.0158,.0162,.0012,28),tackBrass);rim.rotation.x=Math.PI/2;rim.position.z=.0006;rim.castShadow=true;g.add(rim);
 const cap=new THREE.Mesh(TACKGEO,plastic(col));cap.position.z=.0012;cap.castShadow=true;g.add(cap);parent.add(g);}
-function tape(parent,x,y,rot,len,col,wid){const W=wid||.036,geo=new THREE.PlaneGeometry(len,W,10,3),pa=geo.attributes.position;for(let i=0;i<pa.count;i++){const u=pa.getX(i),v=pa.getY(i);pa.setZ(i,.0012*Math.sin(u*90+v*40)+.0008*Math.sin(u*230))}geo.computeVertexNormals();const tp=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:col,roughness:.55,transparent:true,opacity:.78,transmission:0,sheen:.3,side:THREE.DoubleSide}));tp.position.set(x,y,y<0?.034:.014);tp.rotation.z=rot;tp.castShadow=true;parent.add(tp);}
+/* tape: thin translucent paper. Torn, feathered ends; fibre grain; washi carries a faint tone-on-tone print.
+The ends lift a hair off the paper the way real tape peels, and the body follows the sheet's curl. */
+const tapeTex={};function tapeMap(col,kind){const key=col+kind;if(tapeTex[key])return tapeTex[key];
+const W=512,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');let sd=key.length*977+13;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+x.fillStyle=col;x.fillRect(0,0,W,H);
+if(kind==='washi'){x.globalAlpha=.16;x.strokeStyle='#ffffff';x.lineWidth=5;for(let i=-H;i<W+H;i+=22){x.beginPath();x.moveTo(i,0);x.lineTo(i+H*.6,H);x.stroke();}
+x.globalAlpha=.1;x.fillStyle='#5a3d12';for(let i=0;i<70;i++){x.beginPath();x.arc(r()*W,r()*H,1.2+r()*1.4,0,6.3);x.fill();}}
+else{x.globalAlpha=.1;x.strokeStyle='#6a5532';x.lineWidth=1;for(let i=0;i<W;i+=3){x.beginPath();x.moveTo(i,0);x.lineTo(i+(r()-.5)*4,H);x.stroke();}} // crepe ridges of masking tape
+x.globalAlpha=.22;for(let i=0;i<1400;i++){x.fillStyle=r()<.5?'#ffffff':'#3a2a14';x.fillRect(r()*W,r()*H,1+r()*2,.6);} // fibres
+x.globalAlpha=1;
+const tear=(x0,dir)=>{x.globalCompositeOperation='destination-out';x.beginPath();x.moveTo(x0,0);for(let y=0;y<=H;y+=6){x.lineTo(x0+dir*(6+r()*14+Math.sin(y*.3)*4),y);}x.lineTo(dir<0?0:W,H);x.lineTo(dir<0?0:W,0);x.closePath();x.fill();
+const g=x.createLinearGradient(x0+dir*2,0,x0+dir*26,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.5)');x.fillStyle=g;x.fillRect(Math.min(x0+dir*2,x0+dir*26),0,24,H);x.globalCompositeOperation='source-over';};
+tear(26,-1);tear(W-26,1);
+const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;return tapeTex[key]=t;}
+function tape(parent,x,y,rot,len,col,wid,kind){const W=wid||.036,geo=new THREE.PlaneGeometry(len,W,16,3),pa=geo.attributes.position;
+for(let i=0;i<pa.count;i++){const u=pa.getX(i)/(len/2),v=pa.getY(i);pa.setZ(i,.0006*Math.sin(u*9+v*60)+Math.pow(Math.max(0,Math.abs(u)-.7)/.3,2)*.0022);}
+geo.computeVertexNormals();
+const m=new THREE.MeshPhysicalMaterial({map:tapeMap(col,kind||'mask'),transparent:true,opacity:kind==='washi'?.86:.8,roughness:.62,sheen:.4,sheenRoughness:.5,sheenColor:new THREE.Color('#fff6e0'),side:THREE.DoubleSide,depthWrite:false,envMap:typeof PENV!=='undefined'?PENV:null,envMapIntensity:.2});
+const tp=new THREE.Mesh(geo,m);tp.position.set(x,y,y<0?.034:.014);tp.rotation.z=rot;tp.renderOrder=2;parent.add(tp);}
 function binder(parent,x,y){const g=new THREE.Group();g.position.set(x,y,.012);
 const body=new THREE.Mesh(new THREE.BoxGeometry(.07,.034,.016),clipBlack);body.castShadow=true;g.add(body);
 [-.022,.022].forEach(dx=>{const loop=new THREE.Mesh(new THREE.TorusGeometry(.017,.0022,6,18,Math.PI),steel);loop.position.set(dx,.017,.007);loop.rotation.x=-.45;g.add(loop);});parent.add(g);}
@@ -184,7 +202,7 @@ if(sp.hang==='corner'){pin(sheet,hx,tz-.03,sp.pin,[.1,.05]);
 } // its partner pin, popped out and pushed in beside it
 if(sp.hang==='pin2'){pin(sheet,-fw/2+.011,tz-.011,sp.pins[0],[.04,.06]);pin(sheet,fw/2-.011,tz-.011,sp.pins[1],[.06,-.05]);}
 if(sp.hang==='pin4'){[[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([a,b])=>tack(sheet,a*(fw/2-.022),b*(fh/2-.022),sp.pin));}
-if(sp.hang==='washi'){tape(sheet,-fw/2+.02,tz-.02,.78,.1,sp.tape,.03);tape(sheet,fw/2-.02,-tz+.02,.78,.1,sp.tape,.03);}
+if(sp.hang==='washi'){tape(sheet,-fw/2+.02,tz-.02,.78,.11,sp.tape,.032,'washi');tape(sheet,fw/2-.02,-tz+.02,.74,.11,sp.tape,.032,'washi');}
 if(sp.hang==='vtape'){tape(sheet,-fw*.3,tz,Math.PI/2+.05,.075,sp.tape,.032);tape(sheet,fw*.3,tz,Math.PI/2-.06,.075,sp.tape,.032);}
 let bp=null;if(sp.hang==='binder'){binder(sheet,0,tz+.003);bp=pin(board,cx,top+.016,'#c9a24e');}
 if(sp.hang==='clip'){paperclip(sheet,.0,tz+.005);bp=pin(board,cx,top+.03,sp.pin);}
