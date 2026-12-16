@@ -50,14 +50,15 @@ const mesh=new THREE.Mesh(new THREE.BoxGeometry(W/PXM,H/PXM,.002),mat);mesh.cast
 return {mesh,mat,w:W/PXM,h:H/PXM};}
 const COLS=phone?1:5;
 const FH=.5, GX=.14, cellW=.42, HEAD=.085, GY=.12;
-const rowH=HEAD+.11+FH+(phone?.5:.64)+GY;
+const rowH=HEAD+.11+FH+(phone?.5:.49)+(phone?GY:.04);
 const rowsL=[];let cur=null;
 const byMonth=[...new Set(WS.map(w=>w.m))].map(m=>({m,list:WS.filter(w=>w.m===m)}));
 byMonth.forEach(gp=>{let list=gp.list.slice(),first=true;
 if(phone&&cur&&list.length<=COLS&&list.length>COLS-cur.used)cur=null; // desktop: months flow on into free slots
 while(list.length){if(!cur||cur.used>=COLS){cur={segs:[],used:0};rowsL.push(cur);}
 const take=list.splice(0,COLS-cur.used);cur.segs.push({m:gp.m,items:take,start:cur.used,first});first=false;cur.used+=take.length;}});
-const MG=phone?.2:.34,BW=COLS*cellW+(COLS-1)*GX+MG, BH=rowsL.length*rowH+.26;
+const rowHs=rowsL.map(r=>rowH-(!phone&&!r.segs.some(g=>g.first)?HEAD+.05:0)),rowY=rowHs.map((h,i)=>rowHs.slice(0,i).reduce((a,b)=>a+b,0));
+const MG=phone?.2:.34,BW=COLS*cellW+(COLS-1)*GX+MG, BH=rowHs.reduce((a,b)=>a+b,0)+.26;
 const colX=c=>-BW/2+MG/2+cellW/2+c*(cellW+GX);
 const board=new THREE.Group();S.add(board);
 const ct=corkTex();ct.repeat.set(BW/.5,BH/.5);
@@ -131,7 +132,7 @@ const specIx=w=>{const k=KEYS.indexOf(w.img||('lp'+(w.lp||0)));return k>=0?k:SAF
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const D2R=Math.PI/180;
 rowsL.forEach((row,ri)=>{
-const rowTop=BH/2-.07-ri*rowH;
+const rowTop=BH/2-.07-rowY[ri]+(rowHs[ri]<rowH?HEAD+.05:0);
 row.segs.forEach(seg=>{
 if(seg.first){const b=bannerMesh(seg.m);const bg=new THREE.Group();
 bg.position.set(colX(seg.start)-cellW/2+b.w/2+.02,rowTop-HEAD/2,.014);bg.rotation.z=(seg.m%2?.012:-.009);board.add(bg);
@@ -140,8 +141,8 @@ seg.items.forEach((w,k)=>{
 const si=specIx(w),sp=SPEC[si];
 const aspect=w.img?.76:(w.lp===1?5/6:w.lp===2?4/5:3/4);
 const sc=[.98,.93,1.02,.95,.97,1.0,.94,1.03,.96][si], fh=FH*sc, fw=fh*aspect;
-const cx=colX(seg.start+k)+[-.02,.03,-.035,.015,.04,-.03,.02,-.01,.035][si];
-const top=rowTop-HEAD-.09-[.02,.035,.0,.05,.015,.03,.045,.01,.025][si];
+const cx=colX(seg.start+k)+[-.03,.045,-.05,.02,.055,-.04,.03,-.015,.05][si];
+const top=rowTop-HEAD-.09-[.0,.05,.015,.065,.025,.055,.005,.04,.03][si]+.02;
 let hx=0,hy=.03;
 if(sp.hang==='pin')hx=sp.px*fw;
 if(sp.hang==='corner'||sp.hang==='washi')hx=-fw/2+.035;
@@ -172,7 +173,7 @@ if(sp.hang==='clip'){paperclip(sheet,.0,tz+.005);bp=pin(board,cx,top+.03,sp.pin)
 if(bp)bp.visible=false;
 const rest=(sp.rest*D2R)+(sp.hang==='pin'?Math.atan(hx/(fh*.45)):0);
 piv.rotation.z=rest;
-const it={w,sp,si,boardPin:bp,card,nextTop:rowTop-rowH,piv,sheet,geo,basePos,fw,fh,rest,a:rest,v:0,tw:0,twv:0,ph:rnd()*10,
+const it={w,sp,si,boardPin:bp,card,nextTop:BH/2-.07-rowY[ri]-rowHs[ri],piv,sheet,geo,basePos,fw,fh,rest,a:rest,v:0,tw:0,twv:0,ph:rnd()*10,
 swing:['pend','twist','jiggle'].includes(sp.motion),gain:sp.kick||.6,
 k:Math.pow(2*Math.PI*(sp.f||1),2),d:sp.damp||(sp.motion==='jiggle'?3.2:sp.motion==='twist'?.9:1.7),
 lx:cx+(phone?0:[-.022,.018,.006,-.012,.024,-.016,.01,-.006,.02][si]),ly:top-fh-[.03,.058,.04,.022,.05,.034,.062,.026,.045][si],lt:[-2.4,1.6,-.6,2.8,-1.7,.9,-3.1,1.9,-1.2][si],lp:[34,62,50,28,70,44,58,38,66][si],next:(sp.every?sp.every[0]:6)+rnd()*3,in:false,t:-1,artMat,lift:0,dim:0,delay:phone?Math.min(.18,.05+((seg.start+k)%COLS)*.06):[.0,.35,.62,.18,.85,.5,1.05,.27,.74][si]};
