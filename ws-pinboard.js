@@ -58,7 +58,7 @@ if(phone&&cur&&list.length<=COLS&&list.length>COLS-cur.used)cur=null; // desktop
 while(list.length){if(!cur||cur.used>=COLS){cur={segs:[],used:0};rowsL.push(cur);}
 const take=list.splice(0,COLS-cur.used);cur.segs.push({m:gp.m,items:take,start:cur.used,first});first=false;cur.used+=take.length;}});
 const rowHs=rowsL.map(r=>rowH-(!phone&&!r.segs.some(g=>g.first)?HEAD+.05:0)),rowY=rowHs.map((h,i)=>rowHs.slice(0,i).reduce((a,b)=>a+b,0));
-const MG=phone?.2:.34,BW=COLS*cellW+(COLS-1)*GX+MG, BH=rowHs.reduce((a,b)=>a+b,0)+.26;
+const MG=phone?.2:.34,BW=COLS*cellW+(COLS-1)*GX+MG;let BH=rowHs.reduce((a,b)=>a+b,0)+.26;
 const colX=c=>-BW/2+MG/2+cellW/2+c*(cellW+GX);
 const board=new THREE.Group();S.add(board);
 const ct=corkTex();ct.repeat.set(BW/.5,BH/.5);
@@ -136,7 +136,7 @@ const rowTop=BH/2-.07-rowY[ri]+(rowHs[ri]<rowH?HEAD+.05:0);
 row.segs.forEach(seg=>{
 if(seg.first){const b=bannerMesh(seg.m);const bg=new THREE.Group();
 bg.position.set(colX(seg.start)-cellW/2+b.w/2+.02,rowTop-HEAD/2,.014);bg.rotation.z=(seg.m%2?.012:-.009);board.add(bg);
-bg.add(b.mesh);pin(bg,-b.w/2+.022,0,'#e2d6b8');pin(bg,b.w/2-.022,0,'#e2d6b8');banners.push({m:seg.m,mat:b.mat,g:bg});}
+bg.add(b.mesh);pin(bg,-b.w/2+.022,0,'#e2d6b8');pin(bg,b.w/2-.022,0,'#e2d6b8');banners.push({m:seg.m,mat:b.mat,g:bg,col:seg.start,ri,top:rowTop-HEAD/2+b.h/2});}
 seg.items.forEach((w,k)=>{
 const si=specIx(w),sp=SPEC[si];
 const aspect=w.img?.76:(w.lp===1?5/6:w.lp===2?4/5:3/4);
@@ -173,7 +173,7 @@ if(sp.hang==='clip'){paperclip(sheet,.0,tz+.005);bp=pin(board,cx,top+.03,sp.pin)
 if(bp)bp.visible=false;
 const rest=(sp.rest*D2R)+(sp.hang==='pin'?Math.atan(hx/(fh*.45)):0);
 piv.rotation.z=rest;
-const it={w,sp,si,boardPin:bp,card,nextTop:BH/2-.07-rowY[ri]-rowHs[ri],piv,sheet,geo,basePos,fw,fh,rest,a:rest,v:0,tw:0,twv:0,ph:rnd()*10,
+const it={col:seg.start+k,ri,topY:top+.03,w,sp,si,boardPin:bp,card,nextTop:BH/2-.07-rowY[ri]-rowHs[ri],piv,sheet,geo,basePos,fw,fh,rest,a:rest,v:0,tw:0,twv:0,ph:rnd()*10,
 swing:['pend','twist','jiggle'].includes(sp.motion),gain:sp.kick||.6,
 k:Math.pow(2*Math.PI*(sp.f||1),2),d:sp.damp||(sp.motion==='jiggle'?3.2:sp.motion==='twist'?.9:1.7),
 lx:cx+(phone?0:[-.022,.018,.006,-.012,.024,-.016,.01,-.006,.02][si]),ly:top-fh-[.03,.058,.04,.022,.05,.034,.062,.026,.045][si],lt:[-2.4,1.6,-.6,2.8,-1.7,.9,-3.1,1.9,-1.2][si],lp:[34,62,50,28,70,44,58,38,66][si],next:(sp.every?sp.every[0]:6)+rnd()*3,in:false,t:-1,artMat,lift:0,dim:0,delay:phone?Math.min(.18,.05+((seg.start+k)%COLS)*.06):[.0,.35,.62,.18,.85,.5,1.05,.27,.74][si]};
@@ -224,6 +224,27 @@ p.tk.style.opacity=0;p.tk.style.setProperty('--lp',p.lp+'%');p.tk.style.setPrope
 });
 const _v=new THREE.Vector3();
 let tkKey='';
+/* r23: desktop columns stack on their own like a real pinboard: each flyer hangs just under the tag above it
+(rows used to reserve room for the row's tallest tag, which left holes under short tags). Tag heights are
+measured at a fixed scale (type and width both scale with the board, so the height in metres is constant). */
+let packed=null;
+function pack(again){if(phone)return;
+if(!packed)packed={bh:BH,p:pieces.map(p=>({py:p.piv.position.y,by:p.boardPin?p.boardPin.position.y:0,ly:p.ly,nt:p.nextTop})),b:banners.map(b=>b.g.position.y)};
+BH=packed.bh;pieces.forEach((p,i)=>{const o=packed.p[i];p.piv.position.y=o.py;if(p.boardPin)p.boardPin.position.y=o.by;p.ly=o.ly;p.nextTop=o.nt;});banners.forEach((b,i)=>b.g.position.y=packed.b[i]);
+const K=1000,hs=pieces.map(p=>{const t=p.tk,d=t.style.getPropertyValue('--df'),wd=t.style.width,v=t.style.visibility;t.style.setProperty('--df',(.036*K).toFixed(1)+'px');t.style.width=((cellW+GX)*.9*K).toFixed(0)+'px';t.style.visibility='hidden';
+const h=t.offsetHeight/K;t.style.setProperty('--df',d);t.style.width=wd;t.style.visibility=v;return h+.012;});
+const bottom=new Array(COLS).fill(null),G=.055,rows=Math.max(...pieces.map(p=>p.ri));
+for(let r=0;r<=rows;r++)for(let c=0;c<COLS;c++){const p=pieces.find(q=>q.ri===r&&q.col===c);if(!p)continue;const b=banners.find(q=>q.ri===r&&q.col===c);
+let dy=0;if(bottom[c]!==null){const cs=Math.cos(p.rest),sn=Math.sin(p.rest);let hi=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([ux,uy])=>{const x=p.sheet.position.x+ux*p.fw/2,y=p.sheet.position.y+uy*p.fh/2;hi=Math.max(hi,p.piv.position.y+x*sn+y*cs);});const top=b?b.top:hi+.035;dy=Math.max(0,bottom[c]-G-top);}
+if(dy){p.piv.position.y+=dy;if(p.boardPin)p.boardPin.position.y+=dy;p.ly+=dy;if(b)b.g.position.y+=dy;}
+bottom[c]=p.ly-hs[pieces.indexOf(p)];}
+pieces.forEach(p=>p.nextTop=-1e3);
+const lo=Math.min(...bottom.filter(v=>v!==null)),nBH=Math.max(.8,packed.bh/2-lo+.1),cy=packed.bh/2-nBH/2;BH=nBH;
+cork.geometry.dispose();cork.geometry=new THREE.BoxGeometry(BW,BH,.02);cork.position.y=cy;ct.repeat.set(BW/.5,BH/.5);
+frameMesh.geometry.dispose();frameMesh.geometry=frameGeo();frameMesh.position.y=cy;board.position.y=-cy;
+Object.assign(key.shadow.camera,{top:BH/2+.4-cy,bottom:-BH/2-.4-cy});key.shadow.camera.updateProjectionMatrix();if(R.shadowMap)R.shadowMap.needsUpdate=true;
+if(again)resize();}
+pack();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>pack(1));
 function solveTags(W){const G=12,rows=[];
 pieces.slice().sort((a,b)=>b.ly-a.ly).forEach(p=>{const r=rows.find(r=>Math.abs(r[0].ly-p.ly)<.25);r?r.push(p):rows.push([p]);});
 rows.forEach(r=>{r.sort((a,b)=>a._x-b._x);r.forEach(p=>{p._w/=(p.ws||1);p.dx=0;p.ws=1;});
