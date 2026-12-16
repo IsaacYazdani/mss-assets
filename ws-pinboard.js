@@ -237,10 +237,18 @@ let tkKey='';
 measured at a fixed scale (type and width both scale with the board, so the height in metres is constant). */
 let packed=null;
 function pack(again){if(phone)return;
-if(!packed)packed={bh:BH,p:pieces.map(p=>({py:p.piv.position.y,by:p.boardPin?p.boardPin.position.y:0,ly:p.ly,nt:p.nextTop})),b:banners.map(b=>b.g.position.y)};
-BH=packed.bh;pieces.forEach((p,i)=>{const o=packed.p[i];p.piv.position.y=o.py;if(p.boardPin)p.boardPin.position.y=o.by;p.ly=o.ly;p.nextTop=o.nt;});banners.forEach((b,i)=>b.g.position.y=packed.b[i]);
+if(!packed)packed={bh:BH,p:pieces.map(p=>({px:p.piv.position.x,bx:p.boardPin?p.boardPin.position.x:0,lx:p.lx,py:p.piv.position.y,by:p.boardPin?p.boardPin.position.y:0,ly:p.ly,nt:p.nextTop})),b:banners.map(b=>b.g.position.y)};
+BH=packed.bh;pieces.forEach((p,i)=>{const o=packed.p[i];p.piv.position.x=o.px;if(p.boardPin)p.boardPin.position.x=o.bx;p.lx=o.lx;p.piv.position.y=o.py;if(p.boardPin)p.boardPin.position.y=o.by;p.ly=o.ly;p.nextTop=o.nt;});banners.forEach((b,i)=>b.g.position.y=packed.b[i]);
 const K=1000,hs=pieces.map(p=>{const t=p.tk,d=t.style.getPropertyValue('--df'),wd=t.style.width,v=t.style.visibility;t.style.setProperty('--df',(.036*TUNE.tg*K).toFixed(1)+'px');t.style.width=(TW*TUNE.tg*K).toFixed(0)+'px';t.style.visibility='hidden';
 const h=t.offsetHeight/K,w=t.offsetWidth/K,a=Math.abs(p.lt||0)*D2R;t.style.setProperty('--df',d);t.style.width=wd;t.style.visibility=v;return h*Math.cos(a)+w/2*Math.sin(a)+.012;});
+const ext=p=>{const cs=Math.cos(p.rest),sn=Math.sin(p.rest);let l=1e9,r=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([ux,uy])=>{const x=p.sheet.position.x+ux*p.fw/2,y=p.sheet.position.y+uy*p.fh/2,X=p.piv.position.x+x*cs-y*sn;l=Math.min(l,X);r=Math.max(r,X);});const pad=(/tape|washi/.test(p.sp.hang||'')?.03:.012)+(p.swing?.02:0);return [l-pad,r+pad];};
+const SG=.03,inL=-BW/2+.05,inR=BW/2-.05;
+for(let r=0;r<=Math.max(...pieces.map(p=>p.ri));r++){const row=pieces.filter(p=>p.ri===r).sort((a,b)=>a.col-b.col);if(!row.length)continue;
+const mv=(p,d)=>{p.piv.position.x+=d;if(p.boardPin)p.boardPin.position.x+=d;p.lx+=d;};
+for(let it=0;it<4;it++){
+for(let i=1;i<row.length;i++){const [,r0]=ext(row[i-1]),[l1]=ext(row[i]);const ov=r0+SG-l1;if(ov>0){mv(row[i-1],-ov/2);mv(row[i],ov/2);}}
+const [l0]=ext(row[0]);if(l0<inL)row.forEach(p=>mv(p,inL-l0));const [,rN]=ext(row[row.length-1]);if(rN>inR){const d=rN-inR;row.forEach(p=>mv(p,-d));}
+const [l2]=ext(row[0]);if(l2<inL){/* no room left: squeeze the overlaps out from the left edge */let x=inL;row.forEach(p=>{const [l]=ext(p);if(l<x)mv(p,x-l);x=ext(p)[1]+SG*.5;});}}}
 const bottom=new Array(COLS).fill(null),G=.06,rows=Math.max(...pieces.map(p=>p.ri));
 for(let r=0;r<=rows;r++)for(let c=0;c<COLS;c++){const p=pieces.find(q=>q.ri===r&&q.col===c);if(!p)continue;const b=banners.find(q=>q.ri===r&&q.col===c);
 let dy=0;if(bottom[c]!==null){const cs=Math.cos(p.rest),sn=Math.sin(p.rest);let hi=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([ux,uy])=>{const x=p.sheet.position.x+ux*p.fw/2,y=p.sheet.position.y+uy*p.fh/2;hi=Math.max(hi,p.piv.position.y+x*sn+y*cs);});const top=b?b.top:hi+.035;dy=bottom[c]-G-top;}
