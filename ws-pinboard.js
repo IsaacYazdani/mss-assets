@@ -212,16 +212,16 @@ if(w.img)loader.load(BASE+w.img,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotro
 else artMat.map=posterTex(w,aspect);
 const geo=new THREE.BoxGeometry(fw,fh,.002,phone?6:10,phone?8:12,1);const pa=geo.attributes.position;
 for(let q=0;q<pa.count;q++){const x=pa.getX(q),y=pa.getY(q),u=x/(fw/2),v=-y/(fh/2);
-pa.setZ(q,pa.getZ(q)+u*u*.004+Math.max(0,v)*Math.max(0,v)*(u<0?.003:.009)+(sp.curlTR?Math.pow(Math.max(0,u)*Math.max(0,-v),2.2)*sp.curlTR:0));}
+pa.setZ(q,pa.getZ(q)+u*u*.004+Math.max(0,v)*Math.max(0,v)*(u<0?.003:(sp.hang==='corner'?.002:.009))+(sp.curlTR?Math.pow(Math.max(0,u)*Math.max(0,-v),2.2)*sp.curlTR:0));}
 const basePos=Float32Array.from(pa.array);geo.computeVertexNormals();
 const edge=EDGE;
 const card=new THREE.Mesh(geo,[edge,edge,edge,edge,artMat,edge]);card.castShadow=true;sheet.add(card);
 const tz=fh/2;
 if(sp.hang==='pin')pin(sheet,hx,tz-.012,sp.pin,[.05,-.08]);
-if(sp.hang==='corner'){pin(sheet,hx,tz-.03,sp.pin,[.1,.05]);
+if(sp.hang==='corner'){pin(sheet,hx,tz-.03,sp.pin,[.1,.05]);pin(sheet,fw/2-.03,-tz+.03,'#c9a24e',[-.05,-.04]).position.z=.012;
 } // its partner pin, popped out and pushed in beside it
 if(sp.hang==='pin2'){pin(sheet,-fw/2+.011,tz-.011,sp.pins[0],[.04,.06]);pin(sheet,fw/2-.011,tz-.011,sp.pins[1],[.06,-.05]);}
-if(sp.hang==='pin4'){[[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([a,b])=>tack(sheet,a*(fw/2-.022),b*(fh/2-.022),sp.pin));}
+if(sp.hang==='pin4'){[[-1,1],[1,1],[1,-1]].forEach(([a,b])=>tack(sheet,a*(fw/2-.022),b*(fh/2-.022),sp.pin));pin(sheet,0,-(fh/2-.024),'#c9a24e',[-.04,.03]).position.z=.009;}
 if(sp.hang==='washi'){tape(sheet,-fw/2+.02,tz-.02,.78,.11,sp.tape,.032,'washi');tape(sheet,fw/2-.02,-tz+.02,.74,.11,sp.tape,.032,'washi');}
 if(sp.hang==='vtape'){tape(sheet,-fw*.3,tz,Math.PI/2+.05,.075,sp.tape,.032);tape(sheet,fw*.3,tz,Math.PI/2-.06,.075,sp.tape,.032);}
 let bp=null;if(sp.hang==='binder'){binder(sheet,0,tz+.003);bp=pin(board,cx,top+.016,'#c9a24e');}
