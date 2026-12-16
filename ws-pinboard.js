@@ -247,7 +247,7 @@ bwEl.style.height='';const aspect=(BW+.5)/(BH+.45);
 let h=Math.round(w/aspect);h=Math.min(h,Math.round(innerHeight*(phone?1.6:.86)));cv.style.height=h+'px';R.setSize(w,h,false);cam.aspect=w/h;
 const fitH=(BH+.4)/2/Math.tan(cam.fov*Math.PI/360),fitW=(BW+.4)/2/Math.tan(cam.fov*Math.PI/360)/cam.aspect;cam.userData.z=Math.max(fitH,fitW);cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
-let started=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!started){started=true;pieces.forEach(p=>p.t=-p.delay);}},{threshold:.02}).observe(bwEl);
+let started=false;
 const clock=new THREE.Clock();let mx=0,my=0,T=0;
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;},{passive:true});
 let lastScroll=SC.scrollTop;
@@ -255,8 +255,7 @@ const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t
 function deform(p,fn){const pa=p.geo.attributes.position,b=p.basePos,hw=p.fw/2,hh=p.fh/2;
 for(let q=0;q<pa.count;q++){const x=b[q*3],y=b[q*3+1];pa.setZ(q,b[q*3+2]+fn(x/hw,-y/hh));}
 pa.needsUpdate=true;p.geo.computeVertexNormals();}
-let wsVis=true;new IntersectionObserver(es=>{wsVis=es[0].isIntersecting;},{rootMargin:'200px'}).observe(bwEl);
-function frame(){requestAnimationFrame(frame);if(!wsVis){clock.getDelta();return;}const dt=Math.max(.001,Math.min(.04,clock.getDelta()));T+=dt;try{
+function frame(){requestAnimationFrame(frame);{const b=bwEl.getBoundingClientRect();if(b.bottom<-200||b.top>innerHeight+200){clock.getDelta();return;}if(!started&&b.top<innerHeight*.98){started=true;pieces.forEach(p=>p.t=-p.delay);}}const dt=Math.max(.001,Math.min(.04,clock.getDelta()));T+=dt;try{
 const r=cv.getBoundingClientRect();const spv=phone?((r.top+r.height/2)/innerHeight-.5):0;
 const tx=phone?0:mx*.1, ty=phone?spv*.22:-my*.07;
 if(tall){const Vh=innerHeight/ppmT,off=Math.min(Math.max(0,-bwEl.getBoundingClientRect().top),Math.max(0,bwEl.offsetHeight-innerHeight));const cy=(BH+.3)/2-Vh/2-off/ppmT;cam.position.set(0,cy,cam.userData.z);cam.lookAt(0,cy,0);}
