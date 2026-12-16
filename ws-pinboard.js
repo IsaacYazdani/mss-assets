@@ -51,7 +51,7 @@ const mat=new THREE.MeshStandardMaterial({map:t,roughness:.75});
 const mesh=new THREE.Mesh(new THREE.BoxGeometry(W/PXM,H/PXM,.002),mat);mesh.castShadow=true;mesh.receiveShadow=true;
 return {mesh,mat,w:W/PXM,h:H/PXM};}
 const COLS=phone?1:5;
-const FH=phone?.5:.5*TUNE.ps, GX=phone?.14:.11, cellW=.42, HEAD=.085, GY=.12;
+const FH=phone?.5:.5*TUNE.ps, GX=phone?.14:.08, cellW=.42, TW=.477, HEAD=.085, GY=.12;
 const rowH=HEAD+.11+FH+(phone?.5:.49*TUNE.tg)+(phone?GY:.04);
 const rowsL=[];let cur=null;
 const byMonth=[...new Set(WS.map(w=>w.m))].map(m=>({m,list:WS.filter(w=>w.m===m)}));
@@ -60,7 +60,7 @@ if(phone&&cur&&list.length<=COLS&&list.length>COLS-cur.used)cur=null; // desktop
 while(list.length){if(!cur||cur.used>=COLS){cur={segs:[],used:0};rowsL.push(cur);}
 const take=list.splice(0,COLS-cur.used);cur.segs.push({m:gp.m,items:take,start:cur.used,first});first=false;cur.used+=take.length;}});
 const rowHs=rowsL.map(r=>rowH-(!phone&&!r.segs.some(g=>g.first)?HEAD+.05:0)),rowY=rowHs.map((h,i)=>rowHs.slice(0,i).reduce((a,b)=>a+b,0));
-const MG=phone?.2:.34,BW=COLS*cellW+(COLS-1)*GX+MG;let BH=rowHs.reduce((a,b)=>a+b,0)+.26;
+const MG=phone?.2:.2,BW=COLS*cellW+(COLS-1)*GX+MG;let BH=rowHs.reduce((a,b)=>a+b,0)+.26;
 const colX=c=>-BW/2+MG/2+cellW/2+c*(cellW+GX);
 const board=new THREE.Group();S.add(board);
 const ct=corkTex();ct.repeat.set(BW/.5,BH/.5);
@@ -239,11 +239,11 @@ let packed=null;
 function pack(again){if(phone)return;
 if(!packed)packed={bh:BH,p:pieces.map(p=>({py:p.piv.position.y,by:p.boardPin?p.boardPin.position.y:0,ly:p.ly,nt:p.nextTop})),b:banners.map(b=>b.g.position.y)};
 BH=packed.bh;pieces.forEach((p,i)=>{const o=packed.p[i];p.piv.position.y=o.py;if(p.boardPin)p.boardPin.position.y=o.by;p.ly=o.ly;p.nextTop=o.nt;});banners.forEach((b,i)=>b.g.position.y=packed.b[i]);
-const K=1000,hs=pieces.map(p=>{const t=p.tk,d=t.style.getPropertyValue('--df'),wd=t.style.width,v=t.style.visibility;t.style.setProperty('--df',(.036*TUNE.tg*K).toFixed(1)+'px');t.style.width=((cellW+GX)*.9*TUNE.tg*K).toFixed(0)+'px';t.style.visibility='hidden';
-const h=t.offsetHeight/K;t.style.setProperty('--df',d);t.style.width=wd;t.style.visibility=v;return h+.012;});
-const bottom=new Array(COLS).fill(null),G=.12,rows=Math.max(...pieces.map(p=>p.ri));
+const K=1000,hs=pieces.map(p=>{const t=p.tk,d=t.style.getPropertyValue('--df'),wd=t.style.width,v=t.style.visibility;t.style.setProperty('--df',(.036*TUNE.tg*K).toFixed(1)+'px');t.style.width=(TW*TUNE.tg*K).toFixed(0)+'px';t.style.visibility='hidden';
+const h=t.offsetHeight/K,w=t.offsetWidth/K,a=Math.abs(p.lt||0)*D2R;t.style.setProperty('--df',d);t.style.width=wd;t.style.visibility=v;return h*Math.cos(a)+w/2*Math.sin(a)+.012;});
+const bottom=new Array(COLS).fill(null),G=.06,rows=Math.max(...pieces.map(p=>p.ri));
 for(let r=0;r<=rows;r++)for(let c=0;c<COLS;c++){const p=pieces.find(q=>q.ri===r&&q.col===c);if(!p)continue;const b=banners.find(q=>q.ri===r&&q.col===c);
-let dy=0;if(bottom[c]!==null){const cs=Math.cos(p.rest),sn=Math.sin(p.rest);let hi=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([ux,uy])=>{const x=p.sheet.position.x+ux*p.fw/2,y=p.sheet.position.y+uy*p.fh/2;hi=Math.max(hi,p.piv.position.y+x*sn+y*cs);});const top=b?b.top:hi+.035;dy=Math.max(0,bottom[c]-G-top);}
+let dy=0;if(bottom[c]!==null){const cs=Math.cos(p.rest),sn=Math.sin(p.rest);let hi=-1e9;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([ux,uy])=>{const x=p.sheet.position.x+ux*p.fw/2,y=p.sheet.position.y+uy*p.fh/2;hi=Math.max(hi,p.piv.position.y+x*sn+y*cs);});const top=b?b.top:hi+.035;dy=bottom[c]-G-top;}
 if(dy){p.piv.position.y+=dy;if(p.boardPin)p.boardPin.position.y+=dy;p.ly+=dy;if(b)b.g.position.y+=dy;}
 bottom[c]=p.ly-hs[pieces.indexOf(p)];}
 pieces.forEach(p=>p.nextTop=-1e3);
@@ -267,7 +267,7 @@ const yc=y-(p.fh/2+.06)*ppm;p.onScr=yc<H*.95&&y>-H*.05;
 const vis=y<H+40&&y>-p.fh*ppm-200;if(vis!==p._vis){p._vis=vis;p.tk.style.visibility=vis?'':'hidden';}
 if(!vis&&!force)return;
 if(force){const d=(df*(p.dfk||1)).toFixed(2);if(d!==p._df){p._df=d;p.tk.style.setProperty('--df',d+'px');}
-p._x=x;p._w=(phone?cellW*1.02:(cellW+GX)*.9*TUNE.tg)*ppm*(p.ws||1);const wv=p._w.toFixed(1);if(wv!==p._wv){p._wv=wv;p.tk.style.width=wv+'px';}}
+p._x=x;p._w=(phone?cellW*1.02:TW*TUNE.tg)*ppm*(p.ws||1);const wv=p._w.toFixed(1);if(wv!==p._wv){p._wv=wv;p.tk.style.width=wv+'px';}}
 const tr='translate('+(x+(p.dx||0)).toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,0) rotate('+p.lt+'deg)';if(tr!==p._tr){p._tr=tr;p.tk.style.transform=tr;}
 const op=p.in?(1-p.dim*.5).toFixed(2):'0';if(op!==p._op){p._op=op;p.tk.style.opacity=op;}}
 function fitTags(ppm){pieces.forEach(p=>{const room=(p.ly-p.nextTop-.02)*ppm,h=p.tk.offsetHeight/(p.dfk||1);p.dfk=h>room&&room>0?Math.max(.72,room/h):1;});}
