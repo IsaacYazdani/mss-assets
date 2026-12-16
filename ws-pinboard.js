@@ -20,9 +20,10 @@ R.shadowMap.enabled=true;if(phone)R.shadowMap.autoUpdate=false;R.shadowMap.type=
 const S=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(30,1,.05,30);
 await Promise.race([Promise.all([document.fonts.load('900 60px "Playfair Display"'),document.fonts.load('600 30px "Work Sans"')]),new Promise(r=>setTimeout(r,1500))]);
-function corkTex(){const Z=phone?256:512,N=phone?5000:26000,c=document.createElement('canvas');c.width=c.height=Z;const g=c.getContext('2d');g.fillStyle='#b98d57';g.fillRect(0,0,Z,Z);
-for(let i=0;i<N;i++){const x=Math.random()*Z,y=Math.random()*Z,r=(Math.random()*2.4+.5)*Z/512,v=Math.random();
-g.fillStyle=v<.45?`rgba(92,56,22,${.25+Math.random()*.35})`:v<.8?`rgba(214,170,112,${.2+Math.random()*.3})`:`rgba(60,34,12,${.3+Math.random()*.4})`;if(phone)g.fillRect(x-r,y-r,r*2,r*2);else{g.beginPath();g.arc(x,y,r,0,7);g.fill();}}
+function corkTex(){ // fine-grain natural cork: soft, low contrast, so the flyers carry the colour
+const Z=phone?256:512,N=phone?9000:34000,c=document.createElement('canvas');c.width=c.height=Z;const g=c.getContext('2d');g.fillStyle='#c9a271';g.fillRect(0,0,Z,Z);
+for(let i=0;i<N;i++){const x=Math.random()*Z,y=Math.random()*Z,r=(Math.random()*.9+.35)*Z/512,v=Math.random();
+g.fillStyle=v<.5?`rgba(120,82,44,${.1+Math.random()*.14})`:v<.85?`rgba(232,200,156,${.12+Math.random()*.16})`:`rgba(96,62,30,${.14+Math.random()*.14})`;g.fillRect(x-r,y-r,r*2,r*2);}
 const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;return t;}
 function posterTex(w,aspect){const W=600,H=Math.round(600/aspect),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
 const pal=[['#f4ead2','#1c1a17','rgba(28,26,23,.3)'],['#4a2b52','#f2ead2','rgba(242,234,210,.35)'],['#efe0e4','#2b192d','rgba(94,43,99,.35)']][w.lp];
@@ -45,20 +46,20 @@ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotrop
 const mat=new THREE.MeshStandardMaterial({map:t,roughness:.75});
 const mesh=new THREE.Mesh(new THREE.BoxGeometry(W/PXM,H/PXM,.002),mat);mesh.castShadow=true;mesh.receiveShadow=true;
 return {mesh,mat,w:W/PXM,h:H/PXM};}
-const COLS=phone?2:5;
+const COLS=phone?1:5;
 const FH=.5, GX=.14, cellW=.42, HEAD=.085, GY=.12;
-const rowH=HEAD+.11+FH+(phone?.68:.5)+GY;
+const rowH=HEAD+.11+FH+(phone?.5:.64)+GY;
 const rowsL=[];let cur=null;
 const byMonth=[...new Set(WS.map(w=>w.m))].map(m=>({m,list:WS.filter(w=>w.m===m)}));
 byMonth.forEach(gp=>{let list=gp.list.slice(),first=true;
 if(phone&&cur&&list.length<=COLS&&list.length>COLS-cur.used)cur=null; // desktop: months flow on into free slots
 while(list.length){if(!cur||cur.used>=COLS){cur={segs:[],used:0};rowsL.push(cur);}
 const take=list.splice(0,COLS-cur.used);cur.segs.push({m:gp.m,items:take,start:cur.used,first});first=false;cur.used+=take.length;}});
-const BW=COLS*cellW+(COLS-1)*GX+.34, BH=rowsL.length*rowH+.26;
-const colX=c=>-BW/2+.17+cellW/2+c*(cellW+GX);
+const MG=phone?.1:.34,BW=COLS*cellW+(COLS-1)*GX+MG, BH=rowsL.length*rowH+.26;
+const colX=c=>-BW/2+MG/2+cellW/2+c*(cellW+GX);
 const board=new THREE.Group();S.add(board);
-const ct=corkTex();ct.repeat.set(BW/.6,BH/.6);
-const cork=new THREE.Mesh(new THREE.BoxGeometry(BW,BH,.02),new THREE.MeshStandardMaterial({map:ct,roughness:.95,bumpMap:ct,bumpScale:1.2}));
+const ct=corkTex();ct.repeat.set(BW/.45,BH/.45);
+const cork=new THREE.Mesh(new THREE.BoxGeometry(BW,BH,.02),new THREE.MeshStandardMaterial({map:ct,roughness:.95,bumpMap:ct,bumpScale:.35}));
 cork.position.z=-.01;cork.receiveShadow=true;board.add(cork);
 /* ---------- the frame: one continuous moulded profile with true mitred corners ----------
 profile = [distance in from the outer edge, height above the cork]; segments after GILT are a gilded inner fillet */
@@ -234,13 +235,13 @@ const yc=y-(p.fh/2+.06)*ppm;p.onScr=yc<H*.95&&y>-H*.05;
 const vis=y<H+40&&y>-p.fh*ppm-200;if(vis!==p._vis){p._vis=vis;p.tk.style.visibility=vis?'':'hidden';}
 if(!vis&&!force)return;
 if(force){const d=(df*(p.dfk||1)).toFixed(2);if(d!==p._df){p._df=d;p.tk.style.setProperty('--df',d+'px');}
-p._x=x;p._w=(cellW+GX)*ppm*(phone?.92:.8)*(p.ws||1);const wv=p._w.toFixed(1);if(wv!==p._wv){p._wv=wv;p.tk.style.width=wv+'px';}}
+p._x=x;p._w=(phone?cellW*1.02:(cellW+GX)*.9)*ppm*(p.ws||1);const wv=p._w.toFixed(1);if(wv!==p._wv){p._wv=wv;p.tk.style.width=wv+'px';}}
 const tr='translate('+(x+(p.dx||0)).toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,0) rotate('+p.lt+'deg)';if(tr!==p._tr){p._tr=tr;p.tk.style.transform=tr;}
 const op=p.in?(1-p.dim*.5).toFixed(2):'0';if(op!==p._op){p._op=op;p.tk.style.opacity=op;}}
 function fitTags(ppm){pieces.forEach(p=>{const room=(p.ly-p.nextTop-.02)*ppm,h=p.tk.offsetHeight/(p.dfk||1);p.dfk=h>room&&room>0?Math.max(.72,room/h):1;});}
 const bwEl=document.getElementById('wsbw'),stkEl=document.getElementById('wsstk');let tall=false,ppmT=300,cw=1,ch=1,topOff=0;
 function resize(){const w=cv.parentElement.clientWidth;tall=phone;wsEl.classList.toggle('wstall',tall);tkKey='';kick();
-if(tall){topOff=parseFloat(getComputedStyle(stkEl).top)||0;const h=stkEl.clientHeight;if(!w||!h)return;cw=w;ch=h;R.setSize(w,h,false);cam.aspect=w/h;cam.userData.z=(BW+.26)/2/Math.tan(cam.fov*Math.PI/360)/cam.aspect;cam.updateProjectionMatrix();
+if(tall){topOff=parseFloat(getComputedStyle(stkEl).top)||0;const h=stkEl.clientHeight;if(!w||!h)return;cw=w;ch=h;R.setSize(w,h,false);cam.aspect=w/h;cam.userData.z=(BW+(phone?.1:.26))/2/Math.tan(cam.fov*Math.PI/360)/cam.aspect;cam.updateProjectionMatrix();
 ppmT=h/(2*Math.tan(cam.fov*Math.PI/360)*cam.userData.z);bwEl.style.height=Math.round((BH+.3)*ppmT)+'px';return;}
 bwEl.style.height='';const aspect=(BW+.14)/(BH+.16);
 let h=Math.round(w/aspect);h=Math.min(h,Math.round(innerHeight*2.4));if(!w||!h)return;cw=w;ch=h;cv.style.height=h+'px';R.setSize(w,h,false);cam.aspect=w/h;
@@ -260,7 +261,7 @@ const dt=Math.max(.001,Math.min(.04,clock.getDelta()));T+=dt;let busy=!still&&!p
 if(tall){const Vh=ch/ppmT,off=Math.min(Math.max(0,topOff-B.top),Math.max(0,bwEl.offsetHeight-ch));const cy=(BH+.3)/2-Vh/2-off/ppmT;cam.position.set(0,cy,cam.userData.z);cam.lookAt(0,cy,0);}
 else{const tx=still?0:mx*.1,ty=still?0:-my*.07;cam.position.x+=(tx-cam.position.x)*.06;cam.position.y+=(ty-cam.position.y)*.06;cam.position.z=cam.userData.z;cam.lookAt(0,0,0);}
 const W=cw,H=ch,ppm=H/(2*Math.tan(cam.fov*Math.PI/360)*cam.position.z);
-const df=phone?Math.max(10.5,Math.min(15,ppm*.032)):Math.max(13,Math.min(22,ppm*.04));
+const df=Math.max(phone?11:13,ppm*(phone?.03:.042)); // type scales with the board, so tags always fill their row
 const sv=SC.scrollTop-lastScroll;lastScroll=SC.scrollTop;
 pieces.forEach(p=>{const s=p.sp;
 if(p.t>-99&&!p.in&&started&&p.onScr){p.t+=dt;if(p.t>=0){p.in=true;p.sheet.visible=true;if(p.boardPin)p.boardPin.visible=true;p.drop=0;if(p.swing&&!still)p.v+=(.6+rnd()*.6)*p.gain*(p.w.i%2?1:-1);}}
