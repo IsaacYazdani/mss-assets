@@ -5,8 +5,14 @@ wait for his OK before changing anything here.
 
 ## What this repo is
 The **live** Main Street Showcase website (mainstshowcase.com, on Squarespace) loads these files
-straight from `https://raw.githubusercontent.com/IsaacYazdani/mss-assets/main/<filename>`.
-This repo is **public**, and a change to `main` reaches the live site at once (no deploy step).
+two ways:
+- **3D files and loading stills (from page r97):** through jsDelivr, pinned to one commit, with the
+  version in the file name: `https://cdn.jsdelivr.net/gh/IsaacYazdani/mss-assets@<commit>/<name>-r97.<ext>`.
+  These never change once added. A new bake gets NEW names (`-r98`, ...) and a new page paste.
+- **Everything else** (posters, flyers, `ws-pinboard.js`, `artcall-live.js`, logo, cork):
+  straight from `https://raw.githubusercontent.com/IsaacYazdani/mss-assets/main/<filename>`,
+  so replacing one of those on `main` reaches the live site within minutes.
+This repo is **public**.
 
 ## The one rule
 **Never move, rename or delete any file here, and never put files in subfolders.** The live page
@@ -16,12 +22,13 @@ same name, after the new version was tested. Adding new files is safe.
 ## What each file is for
 | File | Used live? | What it is |
 |---|---|---|
-| `mss_facade.glb` | yes | Storefront 3D model |
-| `mss_interior.glb` | yes | Store interior 3D (computer) |
-| `mss_interior_mobile.glb` | yes | Store interior 3D (phone) |
-| `mss_facade_photo_light.webp` | yes | Baked facade lighting (computer) |
-| `mss_facade_photo_light-1k.webp` | yes | Baked facade lighting (phone) |
-| `mss-paint-desktop.webp` | yes | Painted backdrop shown while the 3D loads |
+| `mss_facade-r97.glb` | yes (r97) | Storefront 3D model |
+| `mss_interior-r97.glb` | yes (r97) | Store interior 3D (computer) |
+| `mss_interior_mobile-r97.glb` | yes (r97) | Store interior 3D (phone, slower computers) |
+| `mss_facade_photo_light-r97.webp` | yes (r97) | Baked facade lighting |
+| `mss_facade_photo_light-1k-r97.webp` | yes (r97) | Baked facade lighting (slower computers) |
+| `mss-paint-desktop-r97.webp`, `mss-paint-phone-r97.webp` | yes (r97) | Still picture shown while the 3D loads |
+| `mss_facade.glb`, `mss_interior.glb`, `mss_interior_mobile.glb`, `mss_facade_photo_light.webp`, `mss_facade_photo_light-1k.webp`, `mss-paint-desktop.webp` | rollback | Same names the r96 page used. Keep for rollback. |
 | `mss-logo.webp` | yes | Footer logo (Lili's real logo) |
 | `mss_ff_poster.webp`, `mss_ws_poster.webp` | yes | First Friday and workshops posters |
 | `ws-pinboard.js` | yes | Workshops pinboard code, fetched by the page |
