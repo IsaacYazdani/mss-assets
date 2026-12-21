@@ -33,6 +33,8 @@ same name, after the new version was tested. Adding new files is safe.
 | `mss_ff_poster.webp`, `mss_ws_poster.webp` | yes | First Friday and workshops posters |
 | `ws-pinboard.js` | yes | Workshops pinboard code, fetched by the page |
 | `ws_flyer_*.jpg` (6 files) | yes | Workshop flyers on the pinboard |
+| `ws_flyer_chasing_light.jpg` | yes | Chasing Light suncatcher flyer (the Pony bead tapestry class, Feb 7); the pinboard gives it the pony fastener |
+| `ws_flyer_*-pre1220.jpg` | not now | Old flyers replaced 12-20 (wrong dates). Keep for rollback. |
 | `ws_flyer_felt_portrait.jpg` | not now | Flyer kept for a past or future class |
 | `mss_facade_photo_light.png` | not now | Older lighting, used by the rollback page. Keep. |
 | `IMG_1551.jpeg` | not now | Plain cork texture. Keep. |
